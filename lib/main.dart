@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle, SystemChrome, SystemUiMode, SystemUiOverlay, SystemUiOverlayStyle;
@@ -51,6 +52,7 @@ class _PetroSplashScreenState extends State<PetroSplashScreen> {
 
   Future<void> _showSplashThenOpenApp() async {
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    if (!mounted) return;
 
     // Se precarga la imagen antes de iniciar el contador.
     // Esto evita que en algunos celulares la pantalla pase directo al home
@@ -91,29 +93,113 @@ class _PetroSplashScreenState extends State<PetroSplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: PetroTheme.tanisDark,
-      body: SizedBox.expand(
-        child: Image.asset(
-          PetroConfig.splashAsset,
-          fit: BoxFit.cover,
-          alignment: Alignment.center,
-          gaplessPlayback: true,
-          filterQuality: FilterQuality.high,
-          errorBuilder: (context, error, stackTrace) {
-            return const Center(
-              child: Text(
-                'PetroAPI Pro',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 32,
-                  fontWeight: FontWeight.w900,
+    return const Scaffold(
+      backgroundColor: _SplashArtwork.backgroundColor,
+      body: _SplashArtwork(),
+    );
+  }
+}
+
+class _SplashArtwork extends StatelessWidget {
+  const _SplashArtwork();
+
+  static const backgroundColor = Color(0xFF061528);
+  static const _aspectRatio = 941 / 1672;
+  static const _image = AssetImage(PetroConfig.splashAsset);
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final hasSideSpace =
+            constraints.maxWidth > constraints.maxHeight * _aspectRatio;
+        final isLandscape = constraints.maxWidth > constraints.maxHeight;
+        final fadeStart = hasSideSpace
+            ? Alignment.centerLeft
+            : Alignment.topCenter;
+        final fadeEnd = hasSideSpace
+            ? Alignment.centerRight
+            : Alignment.bottomCenter;
+        final backdrop = ImageFiltered(
+          imageFilter: ui.ImageFilter.blur(
+            sigmaX: isLandscape ? 14 : 38,
+            sigmaY: isLandscape ? 14 : 38,
+            tileMode: TileMode.clamp,
+          ),
+          child: Image(
+            image: _image,
+            fit: BoxFit.cover,
+            alignment: isLandscape ? Alignment.bottomCenter : Alignment.center,
+            opacity: const AlwaysStoppedAnimation(0.42),
+            excludeFromSemantics: true,
+            errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+          ),
+        );
+
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (isLandscape)
+              DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(0.65, -0.85),
+                    radius: 1.2,
+                    colors: [Color(0xFF173653), backgroundColor],
+                  ),
+                ),
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (bounds) => const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Colors.white],
+                    stops: [0.28, 0.94],
+                  ).createShader(bounds),
+                  child: backdrop,
                 ),
               ),
-            );
-          },
-        ),
-      ),
+            if (!isLandscape) backdrop,
+            Center(
+              child: AspectRatio(
+                aspectRatio: _aspectRatio,
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (bounds) => LinearGradient(
+                    begin: fadeStart,
+                    end: fadeEnd,
+                    colors: const [
+                      Colors.transparent,
+                      Colors.white,
+                      Colors.white,
+                      Colors.transparent,
+                    ],
+                    stops: isLandscape
+                        ? const [0, 0.11, 0.89, 1]
+                        : const [0, 0.055, 0.945, 1],
+                  ).createShader(bounds),
+                  child: Image(
+                    image: _image,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.medium,
+                    semanticLabel: 'PetroAPI Pro. Cargando.',
+                    errorBuilder: (context, error, stackTrace) => const Center(
+                      child: Text(
+                        'PetroAPI Pro',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 32,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -1036,9 +1122,10 @@ class _HeroCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const _LogoMark(),
-              const Spacer(),
+              const Flexible(child: _LogoMark()),
+              const SizedBox(width: 12),
               IconButton.filledTonal(
                 onPressed: onHelp,
                 icon: const Icon(Icons.info_outline),
@@ -1091,25 +1178,94 @@ class _HeroCard extends StatelessWidget {
 class _LogoMark extends StatelessWidget {
   const _LogoMark();
 
+  // Coordinates in the 1920 × 1080 transparent logo asset.
+  static const _artBounds = Rect.fromLTRB(114, 240, 1803, 830);
+  static const _symbolBounds = Rect.fromLTRB(114, 240, 690, 830);
+  static const _nameBounds = Rect.fromLTRB(690, 410, 1803, 650);
+  static const _smallTextBounds = [
+    Rect.fromLTRB(690, 240, 1803, 410),
+    Rect.fromLTRB(690, 650, 1803, 830),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 190,
-      height: 86,
-      child: Image.asset(
-        PetroConfig.logoAsset,
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => const Text(
-          'Grupo TANIS',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.2,
+    final logo = Image.asset(
+      PetroConfig.logoAsset,
+      width: 1920,
+      height: 1080,
+      excludeFromSemantics: true,
+    );
+
+    return Semantics(
+      image: true,
+      label: 'Grupo TANIS. Altas Soluciones para la industria.',
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 278),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: SizedBox(
+            width: _artBounds.width,
+            height: _artBounds.height,
+            child: Stack(
+              children: [
+                Positioned(
+                  left: -_artBounds.left,
+                  top: -_artBounds.top,
+                  child: Stack(
+                    children: [
+                      ClipPath(
+                        clipper: const _LogoRegions([_symbolBounds]),
+                        child: logo,
+                      ),
+                      ClipPath(
+                        clipper: const _LogoRegions([_nameBounds]),
+                        child: ColorFiltered(
+                          colorFilter: const ColorFilter.mode(
+                            PetroTheme.tanisGold,
+                            BlendMode.srcIn,
+                          ),
+                          child: logo,
+                        ),
+                      ),
+                      ClipPath(
+                        clipper: const _LogoRegions(_smallTextBounds),
+                        child: ColorFiltered(
+                          colorFilter: const ColorFilter.mode(
+                            Color(0xFFF1F5F9),
+                            BlendMode.srcIn,
+                          ),
+                          child: logo,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+class _LogoRegions extends CustomClipper<Path> {
+  const _LogoRegions(this.bounds);
+
+  final List<Rect> bounds;
+
+  @override
+  Path getClip(Size size) {
+    final clip = Path();
+    for (final region in bounds) {
+      clip.addRect(region);
+    }
+    return clip;
+  }
+
+  @override
+  bool shouldReclip(_LogoRegions oldClipper) => bounds != oldClipper.bounds;
 }
 
 class _FormCard extends StatelessWidget {

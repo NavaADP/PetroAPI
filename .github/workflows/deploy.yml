@@ -37,6 +37,9 @@ jobs:
       - name: Compilar para web
         run: flutter build web --release --base-href "/PetroAPI/"
 
+      - name: Versionar los archivos web
+        run: python3 scripts/version_web.py build/web
+
       - name: Preparar archivos para Pages
         uses: actions/upload-pages-artifact@v4
         with:

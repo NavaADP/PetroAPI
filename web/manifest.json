@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "PetroAPI Pro",
+  "short_name": "PetroAPI Pro",
+  "description": "Calculadora de gravedad API del crudo corregida a 60 °F.",
+  "lang": "es-MX",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#061A3D",
+  "theme_color": "#061A3D",
+  "icons": [
+    {"src": "icons/Icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/Icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
